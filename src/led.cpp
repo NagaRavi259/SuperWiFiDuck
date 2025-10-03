@@ -9,10 +9,11 @@
 
 #if defined(NEOPIXEL)
 
-#include "NeoPixel.h"
+// Include the official Adafruit NeoPixel library
+#include <Adafruit_NeoPixel.h>
 
 namespace led {
-    NeoPixel led { NEOPIXEL_NUM, LED_PIN, NEO_GRB + NEO_KHZ800 };
+    Adafruit_NeoPixel led(NEOPIXEL_NUM, LED_PIN, NEO_GRB + NEO_KHZ800);
 
     void begin() {
         led.begin();
@@ -75,6 +76,7 @@ namespace led {
 
 #else // if defined(NEOPIXEL)
 
+// Fallback if no LED type is defined
 namespace led {
     void begin() {}
 

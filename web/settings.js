@@ -1,16 +1,26 @@
 /*
    This software is licensed under the MIT License. See the license file for details.
    Source: https://github.com/spacehuhntech/WiFiDuck
- */
+*/
+
 // ===== WebSocket Actions ===== //
 function load_settings() {
   ws_send("settings", function(msg) {
     var lines = msg.split(/\n/);
 
-    var ssid = lines[0].split("=")[1];
-    var password = lines[1].split("=")[1];
-    var channel = lines[2].split("=")[1];
-    var autorun = lines[3].split("=")[1];
+    var mode = lines[0].split("=")[1];
+    var ssid = lines[1].split("=")[1];
+    var password = lines[2].split("=")[1];
+    var channel = lines[3].split("=")[1];
+    var autorun = lines[4].split("=")[1];
+
+    // Update dropdown instead of innerHTML
+    var modeSelect = E("mode");
+    if (modeSelect.tagName === "SELECT") {
+      modeSelect.value = mode; // set correct option
+    } else {
+      E("mode").innerHTML = mode;
+    }
 
     E("ssid").innerHTML = ssid;
     E("password").innerHTML = password;
@@ -26,7 +36,19 @@ function ws_connected() {
 
 // ===== Startup ===== //
 window.addEventListener("load", function() {
+  // Auto-save mode on dropdown change
+  E("mode").onchange = function() {
+    var selectedMode = this.value;
+    if (selectedMode === "STA" || selectedMode === "AP") {
+      ws_send('set mode "' + selectedMode + '"', function(msg) {
+        load_settings();
+      });
+    } else {
+      alert("ERROR: Invalid mode selected");
+    }
+  };
 
+  // SSID edit
   E("edit_ssid").onclick = function() {
     var newssid = prompt("SSID (1-32 chars)", E("ssid").innerHTML);
 
@@ -41,6 +63,7 @@ window.addEventListener("load", function() {
     }
   };
 
+  // Password edit
   E("edit_password").onclick = function() {
     var newpassword = prompt("Password (8-64 chars)", E("password").innerHTML);
 
@@ -55,6 +78,7 @@ window.addEventListener("load", function() {
     }
   };
 
+  // Channel edit
   E("edit_channel").onclick = function() {
     var newchannel = prompt("Channel (1-14)", E("channel").innerHTML);
 
@@ -69,12 +93,14 @@ window.addEventListener("load", function() {
     }
   };
 
+  // Autorun disable
   E("disable_autorun").onclick = function() {
     ws_send("set autorun \"\"", function(msg) {
       load_settings();
     });
   };
 
+  // Reset settings
   E("reset").onclick = function() {
     if (confirm("Reset all settings to default?")) {
       ws_send("reset", function(msg) {

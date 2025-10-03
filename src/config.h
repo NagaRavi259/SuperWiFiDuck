@@ -29,12 +29,38 @@
 #define BOOT_MAGIC_NUM    1234567890
 
 /*! ===== WiFi Settings ===== */
-#define WIFI_SSID "wifiduck"
-#define WIFI_PASSWORD "wifiduck"
-#define WIFI_CHANNEL "1"
+/*
+  Mode can be "STA" or "AP"
+  STA is for connecting to an existing access point
+  AP is for creating a new access point
+*/
+#define MODE "STA"
 
-#define HOSTNAME "wifiduck"
-#define URL "wifi.duck"
+#define WIFI_SSID "wifiduck" // wifi name for AP or STA
+#define WIFI_PASSWORD "wifiduck" // wifi password for AP or STA
 
+#define WIFI_CHANNEL "1" // wifi channel for AP
+
+#define HOSTNAME "wifiduck" // hostname
+#define URL "wifi.duck" // url to access web interface
+
+
+/*! ===== LED Settings ===== */
+// --- LED Configuration ---
+
+// Tell the code to use the NeoPixel (WS2812) driver
+#define NEOPIXEL
+
+// Set the GPIO pin where the WS2812 LED is connected
+#define LED_PIN 21
+
+// Set the number of NeoPixels. For the ESP32-S3-Zero, this is 1.
+#define NEOPIXEL_NUM 1
+
+
+/*! ===== DEBUG Settings ===== */
+#define ENABLE_DEBUG
+#define DEBUG_PORT Serial
+#define DEBUG_BAUD 115200
 
 

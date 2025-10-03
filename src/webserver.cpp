@@ -22,7 +22,7 @@
 
 void reply(AsyncWebServerRequest* request, int code, const char* type, const uint8_t* data, size_t len) {
     AsyncWebServerResponse* response =
-        request->beginResponse_P(code, type, data, len);
+        request->beginResponse(code, type, data, len);
 
     response->addHeader("Content-Encoding", "gzip");
     request->send(response);
@@ -41,6 +41,8 @@ namespace webserver {
     bool reboot = false;
     IPAddress apIP(192, 168, 4, 1);
 
+    // ===== WEBSOCKET ===== //
+    // captures all the events going and comming to the websocket server from all clients and all incoming and outgoing messages //
     void wsEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len) {
         if (type == WS_EVT_CONNECT) {
             debugf("WS Client connected %u\n", client->id());
@@ -66,11 +68,12 @@ namespace webserver {
                 msg[len] = 0;
 
                 debugf("Message from %u [%llu byte]=%s", client->id(), info->len, msg);
+                // log message: client ID, frame length, and the actual command `run {FileName}` need  to run
 
                 currentClient = client;
                 cli::parse(msg, [](const char* str) {
                     webserver::send(str);
-                    debugf("%s\n", str);
+                    // debugf("Command from  WS Client: %s\n", str);   // log response from cli::parse
                 }, false);
                 currentClient = nullptr;
             }
@@ -79,15 +82,51 @@ namespace webserver {
 
     // ===== PUBLIC ===== //
     void begin() {
-        // Access Point
+        // Set hostname for the device
         WiFi.hostname(HOSTNAME);
 
         // WiFi.mode(WIFI_AP_STA);
-        WiFi.softAP(settings::getSSID(), settings::getPassword(), settings::getChannelNum());
-        WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
-        debugf("Started Access Point \"%s\":\"%s\"\n", settings::getSSID(), settings::getPassword());
+        // Determine mode based on channel setting or another configuration parameter
+        if (strcmp(settings::getMODE(), "STA") == 0) {
+            WiFi.mode(WIFI_STA); // Set WiFi to station mode
+            debugf("Attempting to connect to WiFi...");
 
-        // Webserver
+            int connectionAttempts = 0;
+            while (connectionAttempts < 10) {
+                WiFi.begin(settings::getSSID(), settings::getPassword()); // Attempt to connect
+
+                // Wait for the connection to establish
+                if (WiFi.waitForConnectResult() == WL_CONNECTED) {
+                    debugf("Connected to WiFi successfully!");
+                    IPAddress ip = WiFi.localIP(); // Get the local IP address
+                    debugf("IP Address: %s\n", ip.toString().c_str()); // Print the IP address
+                    break; // Exit loop if connected
+                } else {
+                    connectionAttempts++;
+                    debugf("Connection attempt %d failed, retrying...\n", connectionAttempts);
+
+                    // Delay before the next connection attempt
+                    delay(10000); // 10 seconds
+                }
+            }
+
+            // If connection failed after all attempts
+            if (connectionAttempts >= 10) {
+                debugf("Failed to connect after 10 attempts. Starting AP...");
+                WiFi.softAP(settings::getSSID(), settings::getPassword());
+                WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
+            }
+        } else {
+            // Default to AP mode
+            debugf("Mode is set to AP (Access Point Mode). Setting up AP...");
+            WiFi.mode(WIFI_AP);
+            WiFi.softAP(settings::getSSID(), settings::getPassword());
+            WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
+        }
+
+        debugf("\"%s\" Mode SSID \"%s\":\"%s\"\n", settings::getMODE(), settings::getSSID(), settings::getPassword());
+
+        // Continue with the Web server initialization...
         server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
             request->redirect("/index.html");
         });
@@ -177,6 +216,7 @@ namespace webserver {
         MDNS.addService("http", "tcp", 80);
 
         // Websocket
+        // When message or any evet generated it will on to this function 
         ws.onEvent(wsEvent);
         server.addHandler(&ws);
 
